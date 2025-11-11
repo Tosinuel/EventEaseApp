@@ -1,0 +1,45 @@
+@page "/events/{id:guid}"
+@using EventEase.Data.Models
+@inject EventEase.Data.Services.IMockEventService EventService
+@inject EventEase.Data.Services.IAttendanceService AttendanceService
+@inject NavigationManager Navigation
+
+@code{
+    [Parameter] public Guid id { get; set; }
+    private EventModel? _event;
+    private int _attendanceCount;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _event = await EventService.GetEventByIdAsync(id);
+        if (_event==null)
+        {
+            Navigation.NavigateTo("/notfound");
+            return;
+        }
+        _attendanceCount = await AttendanceService.GetAttendanceCountAsync(id);
+    }
+}
+
+@if (_event==null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <div class="container">
+        <h2>@_event.Title</h2>
+        <div class="event-meta">@_event.Date.ToLocalTime().ToString("f") — @_event.Location</div>
+        <p>@_event.Description</p>
+        <p>Capacity: @_event.Capacity</p>
+        <p>Registered: @_attendanceCount</p>
+        <button class="button" @onclick="NavigateToRegister">Register</button>
+    </div>
+}
+
+@code{
+    private void NavigateToRegister()
+    {
+        Navigation.NavigateTo($"/events/{id}/register");
+    }
+}

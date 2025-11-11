@@ -1,0 +1,47 @@
+@using EventEase.Data.Models
+@inject NavigationManager Navigation
+
+<div class="event-card" role="button" tabindex="0" @onclick="NavigateTo" @onkeypress="OnKeyPress" aria-label="@AriaLabel">
+    @if (Event==null)
+    {
+        <div>Event data unavailable</div>
+    }
+    else
+    {
+        <h3>@(string.IsNullOrWhiteSpace(Event.Title) ? "Untitled Event" : Event.Title)</h3>
+        <div class="event-meta">@DisplayDate — @(string.IsNullOrWhiteSpace(Event.Location)?"Location not specified":Event.Location)</div>
+        <p class="truncate">@ShortDescription</p>
+        <div class="row">
+            <small class="muted">Capacity: @(Event.Capacity>0?Event.Capacity.ToString():"Capacity not set")</small>
+            <button class="button" @onclick:stopPropagation="true" @onclick="NavigateToRegister">Register</button>
+        </div>
+    }
+</div>
+
+@code{
+    [Parameter] public EventModel? Event { get; set; }
+
+    private string ShortDescription => string.IsNullOrWhiteSpace(Event?.Description) ? "No description" : (Event!.Description.Length>160 ? Event.Description.Substring(0,160)+"..." : Event.Description);
+    private string DisplayDate => Event==null || Event.Date==default ? "Date not set" : Event.Date.ToLocalTime().ToString("f");
+    private string AriaLabel => Event==null ? "Event unavailable" : $"{Event.Title} on {DisplayDate}";
+
+    private void NavigateTo()
+    {
+        if (Event==null) return;
+        Navigation.NavigateTo($"/events/{Event.Id}");
+    }
+
+    private void OnKeyPress(KeyboardEventArgs e)
+    {
+        if (e.Key=="Enter" || e.Key==" ")
+        {
+            NavigateTo();
+        }
+    }
+
+    private void NavigateToRegister()
+    {
+        if (Event==null) return;
+        Navigation.NavigateTo($"/events/{Event.Id}/register");
+    }
+}

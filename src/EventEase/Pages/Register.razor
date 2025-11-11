@@ -1,0 +1,85 @@
+@page "/events/{id:guid}/register"
+@using EventEase.Data.Models
+@inject EventEase.Data.Services.IMockEventService EventService
+@inject EventEase.Data.Services.IAttendanceService AttendanceService
+@inject NavigationManager Navigation
+
+<div class="container">
+    @if (_event==null)
+    {
+        <p>Loading event...</p>
+    }
+    else
+    {
+        <h2>Register for @_event.Title</h2>
+        <EditForm Model="_model" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <div>
+                <label>Full name</label>
+                <InputText @bind-Value="_model.Name" />
+            </div>
+            <div>
+                <label>Email</label>
+                <InputText @bind-Value="_model.Email" />
+            </div>
+            <div>
+                <InputCheckbox @bind-Value="_model.AcceptTerms" /> <label>Accept terms</label>
+            </div>
+            <div>
+                <button class="button" type="submit" disabled="@_processing">Submit</button>
+            </div>
+        </EditForm>
+
+        @if (_success)
+        {
+            <div class="container">
+                <p>Registration successful. Check your email for confirmation.</p>
+            </div>
+        }
+        @if (_errors?.Any() == true)
+        {
+            <div class="container">
+                <ul>
+                    @foreach(var err in _errors) { <li>@err</li> }
+                </ul>
+            </div>
+        }
+    }
+</div>
+
+@code{
+    [Parameter] public Guid id { get; set; }
+    private EventModel? _event;
+    private RegisterModel _model = new();
+    private bool _processing = false;
+    private bool _success = false;
+    private List<string>? _errors;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _event = await EventService.GetEventByIdAsync(id);
+        if (_event == null)
+        {
+            Navigation.NavigateTo("/notfound");
+            return;
+        }
+        _model.EventId = id;
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        _processing = true;
+        _errors = null;
+        var (success, errors) = await AttendanceService.RegisterAsync(_model);
+        _processing = false;
+        if (success)
+        {
+            _success = true;
+        }
+        else
+        {
+            _errors = errors;
+        }
+    }
+}

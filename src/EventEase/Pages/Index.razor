@@ -1,0 +1,88 @@
+@page "/"
+@using EventEase.Data.Models
+@inject EventEase.Data.Services.IMockEventService EventService
+
+<div class="container">
+    <div class="row" style="justify-content:space-between;align-items:center">
+        <h2>Upcoming events</h2>
+        <div>
+            <input @bind="_search" placeholder="Search events" />
+            <select @bind="_pageSize">
+                <option value="10">10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+            </select>
+        </div>
+    </div>
+
+    @if (_loading)
+    {
+        <p>Loading...</p>
+    }
+    else if (_useVirtualize)
+    {
+        <Virtualize ItemsProvider="LoadItems" Context="item">
+            <ItemContent>
+                <EventCard Event="@(item as EventModel)" />
+            </ItemContent>
+        </Virtualize>
+    }
+    else
+    {
+        <div class="grid">
+            @foreach (var e in _events)
+            {
+                <EventCard Event="e" />
+            }
+        </div>
+        <div class="pagination">
+            <button class="button" @onclick="PrevPage" disabled="@(_page==1)">Prev</button>
+            <span>Page @_page</span>
+            <button class="button" @onclick="NextPage" disabled="@((_page*_pageSize)>=_total)">Next</button>
+        </div>
+    }
+</div>
+
+@code{
+    private IEnumerable<EventModel> _events = Enumerable.Empty<EventModel>();
+    private int _page = 1;
+    private int _pageSize = 10;
+    private string? _search;
+    private bool _loading = true;
+    private int _total = 0;
+    private bool _useVirtualize = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _useVirtualize = (await EventService.GetAllAsync()).Count() > 100;
+        await LoadPageAsync();
+    }
+
+    private async Task LoadPageAsync()
+    {
+        _loading = true;
+        var (items, total) = await EventService.GetEventsAsync(_page, _pageSize, _search);
+        _events = items;
+        _total = total;
+        _loading = false;
+        StateHasChanged();
+    }
+
+    private async ValueTask<ItemsProviderResult<object>> LoadItems(ItemsProviderRequest request)
+    {
+        // Virtualize provider: fetch the required window
+        var page = (request.StartIndex / _pageSize) + 1;
+        var (items, total) = await EventService.GetEventsAsync(page, _pageSize, _search);
+        var objs = items.Cast<object>().ToArray();
+        return new ItemsProviderResult<object>(objs, total);
+    }
+
+    private async Task PrevPage()
+    {
+        if (_page>1) { _page--; await LoadPageAsync(); }
+    }
+    private async Task NextPage()
+    {
+        if ((_page*_pageSize) < _total) { _page++; await LoadPageAsync(); }
+    }
+}

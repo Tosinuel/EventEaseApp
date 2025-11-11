@@ -1,0 +1,17 @@
+@using Microsoft.Extensions.Logging
+@inject ILogger<ErrorBoundaryWrapper> Logger
+<ErrorBoundary>
+    <ChildContent>
+        @ChildContent
+    </ChildContent>
+    <ErrorContent>
+        <div role="alert" class="container">
+            <h2>Something went wrong</h2>
+            <p>We logged the error and will try to recover. Please try again or <a href="/">return home</a>.</p>
+        </div>
+    </ErrorContent>
+</ErrorBoundary>
+
+@code{
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
